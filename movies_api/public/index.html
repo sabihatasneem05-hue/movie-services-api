@@ -1,0 +1,772 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Movie API Demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        --bg: #020617;
+        --card: rgba(15, 23, 42, 0.9);
+        --accent: #38bdf8;
+        --accent-2: #a855f7;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(120% 120% at 10% 10%, rgba(56, 189, 248, 0.12), transparent),
+          radial-gradient(100% 120% at 90% 20%, rgba(168, 85, 247, 0.12), transparent), var(--bg);
+        color: var(--text);
+        padding: 2.5rem clamp(1.5rem, 4vw, 4rem);
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      header h1 {
+        margin: 0 0 0.25rem;
+        font-size: clamp(2rem, 4vw, 2.6rem);
+        color: var(--accent);
+      }
+
+      header p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 60ch;
+      }
+
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        background: rgba(15, 23, 42, 0.6);
+        padding: 0.75rem;
+        border-radius: 12px;
+        backdrop-filter: blur(12px);
+      }
+
+      .tab-button {
+        border: none;
+        background: rgba(30, 41, 59, 0.8);
+        color: var(--muted);
+        padding: 0.65rem 1.2rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 140ms ease;
+      }
+
+      .tab-button:hover {
+        color: var(--text);
+        transform: translateY(-1px);
+      }
+
+      .tab-button.active {
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: var(--bg);
+        box-shadow: 0 12px 28px rgba(56, 189, 248, 0.18);
+      }
+
+      .panels {
+        background: rgba(15, 23, 42, 0.65);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 16px;
+        padding: clamp(1.5rem, 4vw, 3rem);
+        backdrop-filter: blur(18px);
+      }
+
+      form.panel {
+        display: none;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      form.panel.active {
+        display: flex;
+      }
+
+      form.panel h2 {
+        margin: 0;
+        font-size: 1.6rem;
+        color: var(--accent-2);
+      }
+
+      form.panel p.lead {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .form-grid {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
+
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+
+      input,
+      select {
+        padding: 0.6rem 0.8rem;
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.92);
+        color: inherit;
+      }
+
+      button.primary {
+        align-self: flex-start;
+        padding: 0.65rem 1.4rem;
+        border-radius: 999px;
+        border: none;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: var(--bg);
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 120ms ease;
+      }
+
+      button.primary:hover {
+        transform: translateY(-1px);
+      }
+
+      .status-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .status-row .request-id {
+        color: #a5b4fc;
+      }
+
+      .table-container {
+        width: 100%;
+        overflow-x: auto;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(2, 6, 23, 0.72);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 420px;
+      }
+
+      th,
+      td {
+        padding: 0.65rem 0.9rem;
+        text-align: left;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      }
+
+      th {
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      .meta {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      pre.raw-output {
+        background: rgba(2, 6, 23, 0.72);
+        border-radius: 12px;
+        padding: 1rem;
+        overflow: auto;
+        font-size: 0.85rem;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        margin: 0;
+      }
+
+      .split {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+
+      .empty-state {
+        padding: 1.2rem;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px dashed rgba(148, 163, 184, 0.35);
+        color: var(--muted);
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Movie API Interactive Console</h1>
+      <p>
+        Switch between tabs to exercise each endpoint. Tables highlight the important fields while the raw payload and request identifier stay visible for debugging.
+      </p>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-button active" data-tab="heartbeat">Heartbeat</button>
+      <button class="tab-button" data-tab="movies">All Movies</button>
+      <button class="tab-button" data-tab="movies-year">Movies by Year</button>
+      <button class="tab-button" data-tab="movies-genre">Movies by Genre</button>
+      <button class="tab-button" data-tab="movie-details">Movie Details</button>
+      <button class="tab-button" data-tab="ratings">Ratings</button>
+      <button class="tab-button" data-tab="genres">Genres</button>
+    </nav>
+
+    <section class="panels">
+      <form class="panel active" data-operation="heartbeat">
+        <h2>Heartbeat</h2>
+        <p class="lead">Quick liveness probe to confirm the server is running.</p>
+        <button class="primary" type="submit">Ping</button>
+        <div class="status-row">
+          <span class="request-id"></span>
+        </div>
+        <div class="table-container"></div>
+        <pre class="raw-output">(No request yet)</pre>
+      </form>
+
+      <form class="panel" data-operation="movies">
+        <h2>All Movies</h2>
+        <p class="lead">Paginated catalog ordered alphabetically. Each page returns 50 movies.</p>
+        <div class="form-grid">
+          <label>
+            Page
+            <input type="number" min="1" step="1" value="1" name="page" />
+          </label>
+        </div>
+        <button class="primary" type="submit">Load Movies</button>
+        <div class="status-row">
+          <span class="meta"></span>
+          <span class="request-id"></span>
+        </div>
+        <div class="table-container"></div>
+        <pre class="raw-output">(No request yet)</pre>
+      </form>
+
+      <form class="panel" data-operation="movies-year">
+        <h2>Movies by Year</h2>
+        <p class="lead">Provide a four digit year and optional sort order to see chronological releases.</p>
+        <div class="form-grid">
+          <label>
+            Year
+            <input type="text" maxlength="4" placeholder="1994" name="year" />
+          </label>
+          <label>
+            Page
+            <input type="number" min="1" step="1" value="1" name="page" />
+          </label>
+          <label>
+            Sort Order
+            <select name="sort">
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </label>
+        </div>
+        <button class="primary" type="submit">Load Year</button>
+        <div class="status-row">
+          <span class="meta"></span>
+          <span class="request-id"></span>
+        </div>
+        <div class="table-container"></div>
+        <pre class="raw-output">(No request yet)</pre>
+      </form>
+
+      <form class="panel" data-operation="movies-genre">
+        <h2>Movies by Genre</h2>
+        <p class="lead">Case-insensitive matching against the stored JSON genre arrays.</p>
+        <div class="form-grid">
+          <label>
+            Genre
+            <input type="text" placeholder="drama" name="genre" />
+          </label>
+          <label>
+            Page
+            <input type="number" min="1" step="1" value="1" name="page" />
+          </label>
+        </div>
+        <button class="primary" type="submit">Load Genre</button>
+        <div class="status-row">
+          <span class="meta"></span>
+          <span class="request-id"></span>
+        </div>
+        <div class="table-container"></div>
+        <pre class="raw-output">(No request yet)</pre>
+      </form>
+
+      <form class="panel" data-operation="movie-details">
+        <h2>Movie Details</h2>
+        <p class="lead">Fetches metadata, production details, and combined rating sources.</p>
+        <div class="form-grid">
+          <label>
+            IMDB ID
+            <input type="text" placeholder="tt0111161" name="imdbId" />
+          </label>
+        </div>
+        <button class="primary" type="submit">Load Details</button>
+        <div class="status-row">
+          <span class="meta"></span>
+          <span class="request-id"></span>
+        </div>
+        <div class="split">
+          <div class="table-container summary"></div>
+          <div class="table-container ratings"></div>
+        </div>
+        <pre class="raw-output">(No request yet)</pre>
+      </form>
+
+      <form class="panel" data-operation="ratings">
+        <h2>Ratings</h2>
+        <p class="lead">Average community rating and total votes for a movie (use numeric movieId).</p>
+        <div class="form-grid">
+          <label>
+            Movie ID
+            <input type="number" min="1" step="1" placeholder="1" name="movieId" />
+          </label>
+        </div>
+        <button class="primary" type="submit">Load Ratings</button>
+        <div class="status-row">
+          <span class="meta"></span>
+          <span class="request-id"></span>
+        </div>
+        <div class="table-container"></div>
+        <pre class="raw-output">(No request yet)</pre>
+      </form>
+
+      <form class="panel" data-operation="genres">
+        <h2>Genres</h2>
+        <p class="lead">Lists unique genres extracted from the catalog snapshots.</p>
+        <button class="primary" type="submit">Load Genres</button>
+        <div class="status-row">
+          <span class="meta"></span>
+          <span class="request-id"></span>
+        </div>
+        <div class="table-container"></div>
+        <pre class="raw-output">(No request yet)</pre>
+      </form>
+    </section>
+
+    <script>
+      (() => {
+        const tabs = document.querySelectorAll('.tab-button');
+        const panels = document.querySelectorAll('form.panel');
+
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.tab;
+            tabs.forEach((t) => t.classList.toggle('active', t === tab));
+            panels.forEach((panel) => panel.classList.toggle('active', panel.dataset.operation === target));
+          });
+        });
+
+        const OPERATIONS = {
+          heartbeat: {
+            buildRequest: () => ({ url: '/heartbeat', parser: parseText }),
+            render: renderHeartbeat,
+          },
+          movies: {
+            buildRequest: (form) => {
+              const page = form.elements.page.value || '1';
+              return { url: `/movies?page=${encodeURIComponent(page)}`, parser: parseJson };
+            },
+            render: renderMovieList,
+          },
+          'movies-year': {
+            buildRequest: (form) => {
+              const year = form.elements.year.value.trim();
+              if (!/^\d{4}$/.test(year)) {
+                throw new Error('Please enter a four digit year (e.g., 1994).');
+              }
+              const page = form.elements.page.value || '1';
+              const sort = form.elements.sort.value;
+              return {
+                url: `/movies/year/${encodeURIComponent(year)}?page=${encodeURIComponent(page)}&sort=${encodeURIComponent(sort)}`,
+                parser: parseJson,
+              };
+            },
+            render: renderMovieList,
+          },
+          'movies-genre': {
+            buildRequest: (form) => {
+              const genre = form.elements.genre.value.trim();
+              if (!genre) {
+                throw new Error('Please enter a genre, e.g., drama.');
+              }
+              const page = form.elements.page.value || '1';
+              return {
+                url: `/movies/genre/${encodeURIComponent(genre)}?page=${encodeURIComponent(page)}`,
+                parser: parseJson,
+              };
+            },
+            render: renderMovieList,
+          },
+         'movie-details': {
+           buildRequest: (form) => {
+             const imdbId = form.elements.imdbId.value.trim();
+             if (!imdbId) {
+               throw new Error('Please enter an IMDB ID, e.g., tt0111161.');
+             }
+             return { url: `/movies/${encodeURIComponent(imdbId)}`, parser: parseJson };
+           },
+           render: renderMovieDetails,
+         },
+          ratings: {
+            buildRequest: (form) => {
+              const movieId = form.elements.movieId.value.trim();
+              if (!movieId) {
+                throw new Error('Please enter a numeric movieId.');
+              }
+              return { url: `/ratings/${encodeURIComponent(movieId)}`, parser: parseJson };
+            },
+            render: renderRatings,
+          },
+          genres: {
+            buildRequest: () => ({ url: '/genres', parser: parseJson }),
+            render: renderGenres,
+          },
+        };
+
+        const openMovieDetails = (imdbId) => {
+          const tabButton = document.querySelector('.tab-button[data-tab="movie-details"]');
+          const detailsForm = document.querySelector('form[data-operation="movie-details"]');
+          if (!tabButton || !detailsForm) {
+            return;
+          }
+
+          tabs.forEach((tab) => tab.classList.toggle('active', tab === tabButton));
+          panels.forEach((panel) => panel.classList.toggle('active', panel === detailsForm));
+
+          const input = detailsForm.elements.imdbId;
+          if (input) {
+            input.value = imdbId;
+          }
+
+          const submitEvent = new Event('submit', { cancelable: true, bubbles: true });
+          detailsForm.dispatchEvent(submitEvent);
+        };
+
+        panels.forEach((form) => {
+         form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const operation = OPERATIONS[form.dataset.operation];
+            if (!operation) {
+              return;
+            }
+
+            const rawNode = form.querySelector('.raw-output');
+            const tableContainers = form.querySelectorAll('.table-container');
+            const metaNode = form.querySelector('.meta');
+            const requestIdNode = form.querySelector('.request-id');
+
+            rawNode.textContent = 'Loading...';
+            if (metaNode) metaNode.textContent = '';
+            tableContainers.forEach((container) => (container.innerHTML = ''));
+            if (requestIdNode) requestIdNode.textContent = '';
+
+            try {
+              const { url, parser } = operation.buildRequest(form);
+              const response = await fetch(url);
+              const requestId = response.headers.get('x-request-id');
+              const payload = await parser(response);
+
+              if (!response.ok) {
+                throw new Error(typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2));
+              }
+
+             operation.render(form, payload);
+             if (requestId && requestIdNode) {
+               requestIdNode.textContent = `Request ID: ${requestId}`;
+             }
+             rawNode.textContent = formatPayload(payload);
+           } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              rawNode.textContent = message;
+              tableContainers.forEach((container) => {
+                container.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+       });
+
+            }
+          });
+        });
+
+        function renderHeartbeat(form, payload) {
+          const container = form.querySelector('.table-container');
+          if (!container) return;
+          container.innerHTML = `<div class="empty-state">${escapeHtml(payload)}</div>`;
+        }
+
+        function renderMovieList(form, payload) {
+          const container = form.querySelector('.table-container');
+          const meta = form.querySelector('.meta');
+          if (!container) return;
+
+          if (!payload || !Array.isArray(payload.data)) {
+            container.innerHTML = '<div class="empty-state">No data returned.</div>';
+            return;
+          }
+
+          if (meta && payload.pagination) {
+            const { page, totalPages, total } = payload.pagination;
+            meta.textContent = `Page ${page} of ${totalPages} • ${total} movies`;
+          }
+
+          const rows = payload.data.map((movie) => ({
+            imdbId: movie.imdbId,
+            title: movie.title,
+            genres: Array.isArray(movie.genres) ? movie.genres.join(', ') : '',
+            releaseDate: movie.releaseDate || '—',
+            budget: movie.budget || '—',
+          }));
+
+          container.innerHTML = '';
+          container.appendChild(
+            buildTable(
+              rows,
+              [
+                { key: 'imdbId', label: 'IMDB ID', link: true },
+                { key: 'title', label: 'Title' },
+                { key: 'genres', label: 'Genres' },
+                { key: 'releaseDate', label: 'Release Date' },
+                { key: 'budget', label: 'Budget' },
+              ],
+              { onImdbClick: (imdbId) => openMovieDetails(imdbId) }
+            )
+          );
+        }
+
+        function renderMovieDetails(form, payload) {
+          const summaryContainer = form.querySelector('.table-container.summary');
+          const ratingsContainer = form.querySelector('.table-container.ratings');
+          const meta = form.querySelector('.meta');
+
+          if (!payload || !summaryContainer || !ratingsContainer) {
+            return;
+          }
+
+          const detailRows = [
+            { label: 'IMDB ID', value: payload.imdbId },
+            { label: 'Title', value: payload.title },
+            { label: 'Release Date', value: payload.releaseDate || '—' },
+            { label: 'Runtime (min)', value: payload.runtime ?? '—' },
+            { label: 'Budget', value: payload.budget || '—' },
+            { label: 'Original Language', value: payload.originalLanguage || '—' },
+            {
+              label: 'Genres',
+              value: Array.isArray(payload.genres) ? payload.genres.join(', ') : '—',
+            },
+            {
+              label: 'Production Companies',
+              value:
+                Array.isArray(payload.productionCompanies) && payload.productionCompanies.length
+                  ? payload.productionCompanies.join(', ')
+                  : '—',
+            },
+            { label: 'Average Rating', value: payload.averageRating ?? '—' },
+          ];
+
+          summaryContainer.innerHTML = '';
+          summaryContainer.appendChild(buildKeyValueTable(detailRows));
+
+          const ratings = payload.ratings || [];
+          if (ratings.length) {
+            ratingsContainer.innerHTML = '';
+            ratingsContainer.appendChild(
+              buildTable(
+                ratings.map((rating) => ({
+                  source: rating.source,
+                  value: rating.value ?? '—',
+                  note: rating.note || '',
+                })),
+                [
+                  { key: 'source', label: 'Source' },
+                  { key: 'value', label: 'Value' },
+                  { key: 'note', label: 'Note' },
+                ]
+              )
+            );
+          } else {
+            ratingsContainer.innerHTML = '<div class="empty-state">No ratings available.</div>';
+          }
+
+          if (meta) {
+            meta.textContent = payload.description ? `${payload.description.slice(0, 160)}...` : '';
+          }
+        }
+
+        function renderRatings(form, payload) {
+          const container = form.querySelector('.table-container');
+          const meta = form.querySelector('.meta');
+          if (!container) return;
+
+          if (!payload || typeof payload !== 'object') {
+            container.innerHTML = '<div class="empty-state">No ratings found.</div>';
+            return;
+          }
+
+          const rows = [
+            { label: 'Movie ID', value: payload.movieId },
+            { label: 'Average Rating', value: payload.averageRating },
+            { label: 'Ratings Count', value: payload.ratingsCount },
+          ];
+
+          container.innerHTML = '';
+          container.appendChild(buildKeyValueTable(rows));
+          if (meta) {
+            meta.textContent = 'Average rating is on a 1-5 scale sourced from the bundled community dataset.';
+          }
+        }
+
+        function renderGenres(form, payload) {
+          const container = form.querySelector('.table-container');
+          const meta = form.querySelector('.meta');
+          if (!container) return;
+
+          if (!Array.isArray(payload) || !payload.length) {
+            container.innerHTML = '<div class="empty-state">No genres available.</div>';
+            return;
+          }
+
+          const rows = payload.map((genre, index) => ({
+            index: index + 1,
+            name: genre.name,
+            id: genre.id ?? '—',
+          }));
+
+          container.innerHTML = '';
+          container.appendChild(
+            buildTable(rows, [
+              { key: 'index', label: '#' },
+              { key: 'name', label: 'Genre' },
+              { key: 'id', label: 'ID' },
+            ])
+          );
+
+          if (meta) {
+            meta.textContent = `${payload.length} unique genres.`;
+          }
+        }
+
+        function buildTable(rows, columns, options = {}) {
+          const table = document.createElement('table');
+          const thead = document.createElement('thead');
+          const tbody = document.createElement('tbody');
+
+          const headerRow = document.createElement('tr');
+          columns.forEach((col) => {
+            const th = document.createElement('th');
+            th.textContent = col.label;
+            headerRow.appendChild(th);
+          });
+          thead.appendChild(headerRow);
+
+          rows.forEach((row) => {
+            const tr = document.createElement('tr');
+            columns.forEach((col) => {
+              const td = document.createElement('td');
+              let value = row[col.key];
+              if (Array.isArray(value)) {
+                value = value.join(', ');
+              }
+              if (value === undefined || value === null || value === '') {
+                value = '—';
+              }
+              if (col.link && col.key === 'imdbId' && typeof value === 'string') {
+                const link = document.createElement('a');
+                link.href = '#';
+                link.textContent = value;
+                link.dataset.imdbId = value;
+                link.addEventListener('click', (event) => {
+                  event.preventDefault();
+                  options.onImdbClick?.(value);
+                });
+                td.appendChild(link);
+              } else {
+                td.textContent = value;
+              }
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+
+          table.appendChild(thead);
+          table.appendChild(tbody);
+          return table;
+        }
+
+        function buildKeyValueTable(rows) {
+          const table = document.createElement('table');
+          const tbody = document.createElement('tbody');
+
+          rows.forEach(({ label, value }) => {
+            const tr = document.createElement('tr');
+            const th = document.createElement('th');
+            const td = document.createElement('td');
+            th.textContent = label;
+            td.textContent = value === undefined || value === null || value === '' ? '—' : value;
+            tr.appendChild(th);
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+          });
+
+          table.appendChild(tbody);
+          return table;
+        }
+
+        async function parseText(response) {
+          return response.text();
+        }
+
+        async function parseJson(response) {
+          const text = await response.text();
+          try {
+            return JSON.parse(text);
+          } catch (error) {
+            return text || response.statusText;
+          }
+        }
+
+        function formatPayload(data) {
+          if (typeof data === 'string') {
+            return data;
+          }
+          return JSON.stringify(data, null, 2);
+        }
+
+        function escapeHtml(value) {
+          return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+        }
+      })();
+    </script>
+  </body>
+</html>
+
